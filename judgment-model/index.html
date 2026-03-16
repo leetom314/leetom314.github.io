@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>决策模型 · 多学科辅助决策系统</title>
+  <link rel="stylesheet" href="style.css">
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+</head>
+<body>
+
+<!-- ============================
+     导航栏
+     ============================ -->
+<nav class="navbar">
+  <div class="navbar-logo" onclick="showPage('home')" data-nav="home">
+    <div class="navbar-logo-icon">⚖️</div>
+    <span class="navbar-logo-text">决策模型</span>
+  </div>
+  <div class="navbar-nav">
+    <button class="nav-btn" data-nav="home" onclick="showPage('home')">首页</button>
+    <button class="nav-btn" data-nav="knowledge" onclick="renderKnowledge(); showPage('knowledge');">知识库</button>
+    <button class="nav-btn" data-nav="history" onclick="renderHistory(); showPage('history');">历史记录</button>
+    <button class="nav-btn ai-settings-btn" onclick="openAISettings().catch(e=>showToast(e.message,'error'))" title="配置 AI">
+      <span id="ai-status-badge" class="ai-badge ai-badge-off">AI 未配置</span>
+    </button>
+  </div>
+</nav>
+
+<!-- Toast 通知 -->
+<div id="toast"></div>
+
+<!-- ============================
+     PAGE: 首页
+     ============================ -->
+<div id="page-home" class="page">
+  <div class="hero-section">
+
+    <!-- Hero 标题区 -->
+    <div class="hero-badge">
+      <span>🔬</span>
+      <span>整合 8 大科学理论 · 认知心理学 · 行为经济学 · 系统思维</span>
+    </div>
+
+    <h1 class="hero-title">让科学帮你<br>做更好的决定</h1>
+    <p class="hero-subtitle">
+      融合诺贝尔奖级研究成果，通过系统化的多学科分析框架，帮助你识别思维盲区、校正认知偏差，做出更理性的个人决策。
+    </p>
+
+    <!-- 理论预览横向滚动 -->
+    <div class="theories-scroll" id="theories-preview">
+      <!-- 由 JS 动态生成 -->
+    </div>
+
+    <!-- 问题输入区 -->
+    <div class="input-section">
+      <div class="glass-card input-card">
+
+        <div style="margin-bottom:24px">
+          <label class="input-label" for="problem-input">
+            您面临的决策问题 <span class="required-star">*</span>
+          </label>
+          <textarea
+            id="problem-input"
+            class="glass-input"
+            placeholder="例如：我是否应该离开现在的工作，去创业？&#10;例如：我应该在北京还是成都购置第一套房产？"
+            rows="3"
+          ></textarea>
+        </div>
+
+        <div style="margin-bottom:24px">
+          <label class="input-label" for="context-input">背景与补充（可选）</label>
+          <textarea
+            id="context-input"
+            class="glass-input"
+            placeholder="可补充说明您的具体情况、已考虑的因素、当前的顾虑等..."
+            rows="2"
+          ></textarea>
+        </div>
+
+        <div style="margin-bottom:32px">
+          <label class="input-label">您正在考虑的方案（可选，最多5个）</label>
+          <div id="options-container" class="options-container">
+            <div class="option-row">
+              <span class="option-label">方案 1</span>
+              <input type="text" class="option-input glass-input" placeholder="描述方案1...">
+            </div>
+            <div class="option-row">
+              <span class="option-label">方案 2</span>
+              <input type="text" class="option-input glass-input" placeholder="描述方案2...">
+            </div>
+          </div>
+          <button class="add-option-btn" onclick="addOption()">＋ 添加方案</button>
+        </div>
+
+        <button class="btn-primary" style="width:100%;font-size:17px;padding:18px" onclick="startAnalysis()">
+          开始多维度分析 →
+        </button>
+
+        <p style="text-align:center;margin-top:14px;font-size:12px;color:var(--color-text-sub);opacity:0.7">
+          分析过程约需 10-15 分钟 · 所有数据仅保存在您的设备本地
+        </p>
+      </div>
+    </div>
+
+    <!-- 底部说明 -->
+    <div style="display:flex;gap:32px;flex-wrap:wrap;justify-content:center;margin-top:16px">
+      <div style="text-align:center">
+        <div style="font-size:26px;margin-bottom:6px">🎯</div>
+        <div style="font-size:13px;color:var(--color-text-sub)">8个分析维度</div>
+      </div>
+      <div style="text-align:center">
+        <div style="font-size:26px;margin-bottom:6px">🔒</div>
+        <div style="font-size:13px;color:var(--color-text-sub)">数据本地存储</div>
+      </div>
+      <div style="text-align:center">
+        <div style="font-size:26px;margin-bottom:6px">📊</div>
+        <div style="font-size:13px;color:var(--color-text-sub)">可视化报告</div>
+      </div>
+      <div style="text-align:center">
+        <div style="font-size:26px;margin-bottom:6px">📚</div>
+        <div style="font-size:13px;color:var(--color-text-sub)">诺贝尔奖级理论</div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+
+<!-- ============================
+     PAGE: 分析向导
+     ============================ -->
+<div id="page-wizard" class="page">
+
+  <!-- 进度条（sticky） -->
+  <div class="progress-bar-container">
+    <div class="progress-track">
+      <div class="progress-fill" id="progress-fill"></div>
+    </div>
+    <div class="progress-steps" id="progress-steps">
+      <!-- 由 JS renderProgressSteps() 动态生成 -->
+    </div>
+  </div>
+
+  <!-- 向导主体 -->
+  <div class="wizard-layout">
+
+    <!-- 主内容区 -->
+    <div class="wizard-main">
+
+      <!-- 问题摘要条 -->
+      <div style="margin-bottom:20px;padding:14px 20px;background:rgba(124,111,247,0.07);border:1px solid rgba(124,111,247,0.15);border-radius:10px;">
+        <span style="font-size:12px;color:var(--color-text-sub);margin-right:8px">分析问题：</span>
+        <span id="wizard-problem-text" style="font-size:14px;color:var(--color-text-main);font-style:italic"></span>
+      </div>
+
+      <!-- 理论信息卡 -->
+      <div class="glass-card step-info-card" id="step-info-card">
+        <div class="step-header">
+          <div class="step-icon-large" id="step-icon">🧠</div>
+          <div class="step-title-group">
+            <div class="step-name" id="step-name">认知偏见检查</div>
+            <div class="step-meta">
+              <span>📖 <span id="step-source">丹尼尔·卡尼曼</span></span>
+              <span>🏛️ <span id="step-discipline">认知心理学</span></span>
+            </div>
+          </div>
+        </div>
+
+        <p class="step-description" id="step-description"></p>
+
+        <div class="step-insight-pill">
+          💡 <span id="step-key-insight"></span>
+        </div>
+
+        <button class="description-toggle" id="toggle-description">展开理论说明 ▼</button>
+        <div class="description-panel" id="description-panel">
+          <p id="step-source-full"></p>
+        </div>
+      </div>
+
+      <!-- 问题区域 -->
+      <div id="questions-container" class="questions-container">
+        <!-- 由 JS 动态生成 -->
+      </div>
+
+      <!-- 导航按钮 -->
+      <div class="wizard-nav">
+        <button id="btn-prev" class="btn-secondary" onclick="prevStep()">← 上一步</button>
+        <button class="btn-ghost" id="btn-skip" onclick="skipStep()">跳过此步</button>
+        <button id="btn-next" class="btn-primary" onclick="nextStep()">下一步 →</button>
+      </div>
+
+    </div>
+
+    <!-- 侧边栏 -->
+    <div class="wizard-sidebar">
+      <div class="glass-card sidebar-card">
+        <div class="sidebar-title">您的决策问题</div>
+        <div class="sidebar-problem" id="sidebar-problem-display"></div>
+      </div>
+      <div class="glass-card sidebar-card" style="padding:20px">
+        <div class="sidebar-title">已完成维度</div>
+        <div id="side-summary">
+          <div style="font-size:13px;color:var(--color-text-sub);opacity:0.6">完成第一步后将显示分析摘要</div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+
+<!-- ============================
+     PAGE: 分析报告
+     ============================ -->
+<div id="page-report" class="page">
+  <div class="report-container">
+
+    <!-- 报告头部 -->
+    <div class="report-header">
+      <div class="report-title-group">
+        <div class="report-eyebrow">
+          多维度决策分析报告
+          <span id="report-ai-badge" class="report-ai-badge" style="display:none">✨ AI 深度分析</span>
+        </div>
+        <div class="report-problem-text" id="report-problem">—</div>
+        <div class="report-date" id="report-date">—</div>
+      </div>
+
+      <!-- 综合得分环 -->
+      <div class="report-score-ring-container">
+        <div id="score-ring">
+          <svg viewBox="0 0 130 130">
+            <circle class="ring-bg" cx="65" cy="65" r="54"/>
+            <circle class="ring-progress" cx="65" cy="65" r="54"/>
+          </svg>
+          <div class="ring-text">
+            <span class="ring-score" id="report-avg-score">—</span>
+            <span class="ring-label">综合得分</span>
+          </div>
+        </div>
+        <div style="font-size:12px;color:var(--color-text-sub);text-align:center">满分 100</div>
+      </div>
+    </div>
+
+    <!-- AI 增强加载指示器 -->
+    <div id="ai-enhance-section" class="ai-enhance-section" style="display:none">
+      <div class="ai-enhance-inner">
+        <span class="ai-spin">✨</span>
+        <span>AI 正在深度分析您的决策...</span>
+        <div class="ai-loading-track"><div id="ai-loading-bar" class="ai-loading-bar"></div></div>
+      </div>
+    </div>
+
+    <!-- 综合建议 -->
+    <div class="glass-card advice-card" id="report-advice">
+      <!-- 由 JS 动态渲染 -->
+    </div>
+
+    <!-- 报告主体：雷达图 + 洞见 -->
+    <div class="report-main-grid">
+
+      <!-- 雷达图 -->
+      <div class="glass-card chart-card">
+        <div class="chart-title">多维度得分雷达图</div>
+        <canvas id="radar-chart" style="max-height:360px"></canvas>
+      </div>
+
+      <!-- 各维度洞见 -->
+      <div class="glass-card insights-card">
+        <div class="chart-title">各维度分析洞见</div>
+        <div id="report-insights" class="insights-list">
+          <!-- 由 JS 动态渲染 -->
+        </div>
+      </div>
+
+    </div>
+
+    <!-- 操作按钮 -->
+    <div class="report-actions">
+      <button class="btn-primary" onclick="restartAnalysis()">🔄 开始新的分析</button>
+      <button class="btn-secondary" onclick="exportReport()">📄 导出报告</button>
+      <button class="btn-secondary" onclick="renderHistory(); showPage('history')">📋 查看历史记录</button>
+    </div>
+
+    <!-- 免责声明 -->
+    <div style="margin-top:40px;padding:20px;background:rgba(255,255,255,0.03);border-radius:10px;border:1px solid rgba(255,255,255,0.07)">
+      <p style="font-size:12px;color:var(--color-text-sub);line-height:1.8;opacity:0.7">
+        <strong style="color:var(--color-text-sub)">说明：</strong>
+        本报告基于您的主观输入和科学决策框架生成，仅供参考。决策的最终判断需要结合您对个人情况的深入了解。
+        高分并不保证决策成功，低分也不意味着决策错误——但它提示了需要更多关注的风险维度。
+        重大决策建议同时咨询专业人士（职业顾问、财务顾问等）。
+      </p>
+    </div>
+
+  </div>
+</div>
+
+
+<!-- ============================
+     PAGE: 历史记录
+     ============================ -->
+<div id="page-history" class="page">
+  <div class="history-container">
+    <h2 class="page-section-title">📋 历史分析记录</h2>
+    <p class="page-section-sub">所有记录仅保存在您的设备本地，清除浏览器数据后将消失。</p>
+
+    <div style="display:flex;justify-content:flex-end;margin-bottom:16px">
+      <button class="btn-ghost" onclick="clearHistory()" style="color:var(--color-danger);border-color:rgba(248,113,113,0.2)">
+        🗑️ 清除全部记录
+      </button>
+    </div>
+
+    <div id="history-list" class="history-list">
+      <!-- 由 JS 动态渲染 -->
+    </div>
+  </div>
+</div>
+
+
+<!-- ============================
+     PAGE: 理论知识库
+     ============================ -->
+<div id="page-knowledge" class="page">
+  <div class="knowledge-container">
+    <h2 class="page-section-title">📚 决策理论知识库</h2>
+    <p class="page-section-sub">本模型整合的 8 大科学理论，均有严谨的学术研究支撑，经过数十年实证验证。</p>
+    <div id="knowledge-list" class="knowledge-grid">
+      <!-- 由 JS 动态渲染 -->
+    </div>
+  </div>
+</div>
+
+
+<!-- ============================
+     AI 设置弹窗
+     ============================ -->
+<div id="ai-settings-modal" class="modal-overlay" onclick="if(event.target===this)closeAISettings()">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h3 class="modal-title">✨ AI 配置</h3>
+      <button class="modal-close" onclick="closeAISettings()">✕</button>
+    </div>
+
+    <p class="modal-desc">
+      接入 AI 后，报告将根据您的具体回答生成个性化深度洞见，而非通用模板。<br>
+      API Key 仅存储在您的浏览器本地，不会发送到任何第三方服务器。
+    </p>
+
+    <!-- 快捷预设 -->
+    <div class="modal-section-title">快速填入模型配置</div>
+    <div class="preset-buttons">
+      <button class="preset-btn" onclick="fillPreset('openai')">OpenAI</button>
+      <button class="preset-btn" onclick="fillPreset('deepseek')">DeepSeek</button>
+      <button class="preset-btn" onclick="fillPreset('moonshot')">Moonshot (月之暗面)</button>
+      <button class="preset-btn" onclick="fillPreset('qwen')">通义千问</button>
+    </div>
+
+    <!-- 表单 -->
+    <div class="modal-field">
+      <label class="modal-label">API Key <span class="required-star">*</span></label>
+      <input id="ai-api-key" type="password" class="glass-input" placeholder="sk-..." autocomplete="off">
+    </div>
+
+    <div class="modal-field">
+      <label class="modal-label">API Base URL <span class="required-star">*</span></label>
+      <input id="ai-base-url" type="text" class="glass-input" placeholder="https://api.openai.com/v1">
+      <span class="modal-hint">支持任何 OpenAI 兼容接口，填到 /v1 即可</span>
+    </div>
+
+    <div class="modal-field">
+      <label class="modal-label">模型名称 <span class="required-star">*</span></label>
+      <input id="ai-model" type="text" class="glass-input" placeholder="gpt-4o-mini">
+    </div>
+
+    <div class="modal-actions">
+      <button id="btn-test-ai" class="btn-secondary" onclick="testAIConnection()">测试连接</button>
+      <button class="btn-ghost" style="color:var(--color-danger)" onclick="clearAISettings()">清除配置</button>
+      <button class="btn-primary" onclick="saveAISettings()">保存配置</button>
+    </div>
+  </div>
+</div>
+
+
+<!-- ============================
+     JavaScript
+     ============================ -->
+<script src="theories.js"></script>
+<script src="chart-config.js"></script>
+<script src="ai-service.js"></script>
+<script src="app.js"></script>
+
+<script>
+  // 生成首页理论预览卡片
+  (function initHomePage() {
+    const container = document.getElementById('theories-preview');
+    if (!container || typeof THEORIES === 'undefined') return;
+    THEORIES.forEach(t => {
+      const card = document.createElement('div');
+      card.className = 'theory-preview-card';
+      card.innerHTML = `
+        <div class="theory-preview-icon">${t.icon}</div>
+        <div class="theory-preview-name">${t.name}</div>
+        <div class="theory-preview-discipline">${t.discipline}</div>
+      `;
+      card.addEventListener('click', () => {
+        renderKnowledge();
+        showPage('knowledge');
+      });
+      container.appendChild(card);
+    });
+
+    // 生成进度条步骤
+    const stepsContainer = document.getElementById('progress-steps');
+    if (stepsContainer) {
+      THEORIES.forEach((t, i) => {
+        const step = document.createElement('div');
+        step.className = 'progress-step';
+        step.dataset.step = i;
+        step.innerHTML = `
+          <div class="progress-step-dot">${t.icon}</div>
+          <div class="progress-step-label">${t.name.substring(0, 6)}</div>
+        `;
+        stepsContainer.appendChild(step);
+      });
+    }
+  })();
+
+  // 向导页侧边栏同步
+  const origShowPage = showPage;
+  // 在切换到向导页时同步侧边栏问题文本
+  const origStartAnalysis = startAnalysis;
+  window.startAnalysis = function() {
+    origStartAnalysis();
+    const problemText = document.getElementById('problem-input')?.value?.trim();
+    const sideDisplay = document.getElementById('sidebar-problem-display');
+    if (sideDisplay && problemText) sideDisplay.textContent = problemText;
+  };
+</script>
+
+</body>
+</html>
